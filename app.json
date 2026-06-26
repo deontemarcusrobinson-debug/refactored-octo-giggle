@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "Olympus Packs",
+    "slug": "olympus-packs",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "olympuspacks",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.olympus.packs"
+    },
+    "android": {
+      "package": "com.olympus.packs"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "@stripe/stripe-react-native",
+        {
+          "merchantIdentifier": "merchant.com.olympus.packs",
+          "enableGooglePay": false
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

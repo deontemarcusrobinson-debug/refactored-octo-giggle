@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Olympus Packs — Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+<script src="https://js.stripe.com/v3/"></script>
+<style>
+  :root{
+    --ivory:#FBF7EE; --marble:#F3ECDD; --white:#fff; --obsidian:#141414; --obsidian2:#222;
+    --gold:#C9A24B; --goldBright:#E7C66B; --goldDeep:#9A7B2E; --goldSheen:#F3E1A8; --goldBorder:#E2C879;
+    --ink:#1C1812; --inkSoft:#5C5447; --inkFaint:#9A9080;
+    --hairline:rgba(28,24,18,.10); --goldLine:rgba(201,162,75,.45);
+    --success:#2E7D52; --danger:#B23B3B;
+    --serif:'Cinzel',Didot,'Times New Roman',serif; --sans:'Inter',system-ui,Segoe UI,Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;}
+  body{font-family:var(--sans);color:var(--ink);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+    background:radial-gradient(1200px 600px at 50% -10%,#fff,transparent),linear-gradient(135deg,#efe7d6,#e7dcc4);}
+  .phone{position:relative;width:390px;height:844px;background:var(--ivory);border-radius:54px;
+    box-shadow:0 40px 80px rgba(0,0,0,.35),0 0 0 12px #0c0a07,0 0 0 14px #2a2a2a;overflow:hidden;display:flex;flex-direction:column;}
+  .notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:150px;height:30px;background:#0c0a07;border-radius:0 0 18px 18px;z-index:60;}
+  .statusbar{height:46px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 26px 4px;font-size:13px;font-weight:700;}
+  .screen{flex:1;overflow-y:auto;overflow-x:hidden;}
+  .screen::-webkit-scrollbar{width:0;}
+  .tab-page{display:none;padding:0 0 24px;}
+  .tab-page.active{display:block;}
+
+  /* Header */
+  .hdr{display:flex;align-items:center;justify-content:space-between;padding:8px 22px 0;}
+  .brand{font-family:var(--serif);font-weight:900;letter-spacing:3px;font-size:18px;display:flex;align-items:center;gap:6px;}
+  .brand .bolt{color:var(--goldDeep);}
+  /* Black balance chip with gold laurels (mockup style) */
+  .chip{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;cursor:pointer;
+    background:linear-gradient(180deg,#2a2a2a,#111);border:1.5px solid var(--goldBorder);
+    box-shadow:0 6px 16px rgba(0,0,0,.3);color:var(--goldBright);font-weight:900;font-size:15px;}
+  .chip .laurel{color:var(--gold);font-size:13px;}
+  .chip .plus{margin-left:2px;width:22px;height:22px;border-radius:50%;background:var(--gold);color:#111;display:grid;place-items:center;font-size:16px;font-weight:900;}
+
+  .page-title{font-family:var(--serif);font-size:26px;font-weight:900;padding:8px 22px 0;letter-spacing:.5px;}
+  .page-sub{color:var(--inkSoft);padding:0 22px;font-weight:600;font-size:13px;}
+  .crest{display:block;text-align:center;font-size:22px;color:var(--gold);margin:2px 0 -2px;}
+
+  /* Packs carousel */
+  .carousel{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding:14px 0 6px;}
+  .carousel::-webkit-scrollbar{height:0;}
+  .slide{flex:0 0 64%;scroll-snap-align:center;display:flex;align-items:center;justify-content:center;}
+  .pack{width:80%;aspect-ratio:1/1.4;border-radius:18px;position:relative;overflow:hidden;cursor:pointer;padding:16px;
+    display:flex;flex-direction:column;justify-content:space-between;transition:transform .25s;
+    background:linear-gradient(160deg,#2b2410,#15120a);border:2px solid var(--goldBorder);
+    box-shadow:0 18px 40px rgba(0,0,0,.32);}
+  .slide.center .pack{transform:scale(1.1);}
+  .pack .ribbon{position:absolute;top:16px;right:-46px;width:180px;transform:rotate(45deg);text-align:center;
+    background:linear-gradient(135deg,#F3E1A8,#E7C66B,#C9A24B,#9A7B2E);color:#1C1812;font-weight:900;font-size:11px;padding:5px 0;}
+  .pack .b{font-family:var(--serif);font-size:17px;font-weight:900;letter-spacing:3px;color:var(--goldSheen);}
+  .pack .rule{height:2px;width:38px;background:var(--gold);border-radius:2px;margin-top:6px;}
+  .pack .emblem{align-self:center;width:60%;aspect-ratio:1;border:2px solid var(--goldLine);border-radius:50%;
+    display:grid;place-items:center;background:radial-gradient(circle,rgba(231,198,107,.18),transparent 70%);font-size:50px;}
+  .pack .nm{font-family:var(--serif);color:#F6EFDD;font-size:21px;font-weight:900;}
+  .pack .pr{color:var(--goldBright);font-size:14px;font-weight:800;letter-spacing:1px;}
+
+  .dots{display:flex;gap:6px;justify-content:center;margin-top:4px;}
+  .dot{width:7px;height:7px;border-radius:4px;background:var(--hairline);transition:all .2s;}
+  .dot.active{background:var(--gold);width:22px;}
+
+  .footer{padding:14px 22px 0;text-align:center;}
+  .pack-title{font-family:var(--serif);font-size:24px;font-weight:900;}
+  .pack-max{color:var(--inkSoft);font-weight:600;margin:2px 0 10px;font-size:13px;}
+  .info-btn{display:inline-flex;gap:8px;align-items:center;padding:11px 22px;border-radius:999px;border:1.5px solid var(--goldLine);
+    background:var(--white);font-weight:800;cursor:pointer;margin-bottom:12px;}
+
+  /* Buttons */
+  .btn-gold{display:block;width:100%;border:0;cursor:pointer;min-height:56px;border-radius:14px;color:#1C1812;
+    font-weight:900;letter-spacing:1.2px;text-transform:uppercase;font-size:17px;
+    background:linear-gradient(180deg,#F0D483,#C9A24B);box-shadow:0 10px 22px rgba(201,162,75,.45);border:1px solid #d8b85e;}
+  .btn-gold:active{transform:scale(.99);}
+  .btn-dark{background:linear-gradient(180deg,#2a2a2a,#111);color:var(--goldBright);border:1.5px solid var(--goldBorder);box-shadow:0 8px 18px rgba(0,0,0,.3);}
+  .btn-outline{background:var(--white);border:1.5px solid var(--goldLine);color:var(--goldDeep);box-shadow:none;}
+
+  /* Grid cards (pulls / collection) */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 22px;}
+  .gcard{background:var(--white);border:1px solid var(--goldLine);border-radius:16px;overflow:hidden;box-shadow:0 10px 22px rgba(28,24,18,.08);}
+  .gcard .art{height:128px;display:grid;place-items:center;font-size:42px;color:var(--goldBright);
+    background:linear-gradient(160deg,#2b2410,#15120a);}
+  .gcard .body{padding:12px;}
+  .name{font-weight:800;font-size:14px;margin-top:4px;}
+  .sub{color:var(--inkSoft);font-size:12px;font-weight:600;}
+  .val{color:var(--goldDeep);font-weight:900;font-size:17px;margin-top:2px;}
+  .owner{color:var(--inkFaint);font-size:11px;font-weight:600;}
+  .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;}
+  .r-common{background:#ECE6D8;color:#6E665A;} .r-rare{background:#DCEBF2;color:#2A6E86;}
+  .r-epic{background:#EADCF2;color:#7A3E96;} .r-legendary{background:#F7E8C9;color:#9A7B2E;} .r-mythic{background:#F6D9D4;color:#B23B3B;}
+
+  /* Empty states */
+  .empty{text-align:center;padding:54px 30px;}
+  .empty .ico{font-size:62px;}
+  .empty h2{font-family:var(--serif);font-size:30px;margin:14px 0 6px;line-height:1.1;}
+  .empty p{color:var(--inkSoft);margin:0 0 22px;}
+
+  /* Profile */
+  .hero{margin:14px 16px 0;border-radius:20px;overflow:hidden;border:1.5px solid var(--goldBorder);
+    background:linear-gradient(180deg,#efe6cf,#fbf7ee);box-shadow:0 14px 30px rgba(28,24,18,.12);}
+  .hero .banner{height:150px;display:grid;place-items:center;position:relative;
+    background:linear-gradient(160deg,#3a3320,#15120a);}
+  .hero .banner .col{position:absolute;top:0;bottom:0;width:30px;background:linear-gradient(90deg,rgba(231,198,107,.25),transparent);}
+  .hero .banner .col.l{left:14px;} .hero .banner .col.r{right:14px;transform:scaleX(-1);}
+  .medal{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font-size:42px;color:#3a2f0c;
+    background:radial-gradient(circle at 35% 30%,#Fbe7B0,#E7C66B 45%,#9A7B2E);border:4px solid #f6e9c2;box-shadow:0 10px 26px rgba(0,0,0,.4);}
+  .hero h2{font-family:var(--serif);text-align:center;margin:14px 0 2px;letter-spacing:1px;}
+  .hero .joined{text-align:center;color:var(--inkSoft);font-size:13px;padding-bottom:14px;}
+  .badges{display:flex;justify-content:center;gap:12px;padding:0 0 16px;}
+  .bdg{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:18px;border:2px solid #fff;box-shadow:0 4px 10px rgba(0,0,0,.18);}
+  .bdg.g{background:radial-gradient(circle at 35% 30%,#Fbe7B0,#E7C66B 50%,#9A7B2E);}
+  .bdg.s{background:radial-gradient(circle at 35% 30%,#fff,#cfcfcf 50%,#8f8f8f);}
+  .bdg.b{background:radial-gradient(circle at 35% 30%,#f0c08a,#c87b3a 55%,#7a4a1e);}
+  .bdg.k{background:radial-gradient(circle at 35% 30%,#444,#111);color:var(--goldBright);}
+
+  .stats{display:flex;gap:12px;padding:14px 22px 0;}
+  .stat{flex:1;background:var(--white);border:1.5px solid var(--goldBorder);border-radius:16px;padding:16px;text-align:center;box-shadow:0 8px 18px rgba(28,24,18,.07);}
+  .stat .col{font-size:20px;color:var(--gold);}
+  .stat b{display:block;font-size:22px;font-family:var(--serif);margin-top:2px;}
+  .stat span{display:block;color:var(--inkSoft);font-size:12px;font-weight:600;margin-top:2px;}
+
+  .rows{padding:16px 22px;display:flex;flex-direction:column;gap:10px;}
+  .row{display:flex;align-items:center;gap:12px;background:var(--white);border:1.5px solid var(--goldBorder);border-radius:14px;padding:15px;cursor:pointer;
+    box-shadow:0 6px 14px rgba(28,24,18,.06);}
+  .row .ic{width:38px;height:38px;border-radius:10px;background:var(--marble);display:grid;place-items:center;color:var(--goldDeep);font-size:18px;}
+  .row .lbl{flex:1;font-weight:800;font-size:16px;letter-spacing:.3px;}
+  .row .chev{color:var(--inkFaint);}
+  .row.logout{border-color:rgba(178,59,59,.4);} .row.logout .ic{color:var(--danger);} .row.logout .lbl{color:var(--danger);}
+
+  /* Bottom nav */
+  .tabbar{display:flex;background:linear-gradient(180deg,#222,#111);padding:8px 0 22px;border-top:2px solid var(--goldBorder);}
+  .tabbtn{flex:1;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;color:#9a8f74;font-weight:700;font-size:11px;cursor:pointer;}
+  .tabbtn .ti{font-size:20px;}
+  .tabbtn.active{color:var(--goldBright);}
+
+  /* Rip overlay */
+  .overlay{position:absolute;inset:0;z-index:100;display:none;} .overlay.show{display:block;}
+  .rip{background:linear-gradient(160deg,#221c12,#100d07);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:30px;height:100%;}
+  .rip .close{position:absolute;top:50px;right:24px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;border:0;font-size:22px;cursor:pointer;}
+  .rip .glow{position:absolute;width:280px;height:280px;border-radius:50%;background:var(--goldBright);filter:blur(12px);opacity:.35;animation:pulse 1.8s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:.25}50%{transform:scale(1.12);opacity:.55}}
+  .rip .bigpack{width:210px;aspect-ratio:1/1.4;z-index:2;}
+  .rip .hint{color:var(--goldSheen);font-weight:700;z-index:2;}
+  .reveal{width:280px;background:#fff;border-radius:24px;overflow:hidden;z-index:3;box-shadow:0 18px 40px rgba(201,162,75,.6);
+    transform:scale(.5);opacity:0;transition:all .45s cubic-bezier(.2,1.4,.4,1);text-align:center;}
+  .reveal.in{transform:scale(1);opacity:1;}
+  .reveal .top{height:170px;background:linear-gradient(160deg,#2b2410,#15120a);display:grid;place-items:center;font-size:74px;color:var(--goldBright);}
+  .reveal .rb{padding:20px;}
+  .reveal .rn{font-family:var(--serif);font-size:22px;font-weight:900;margin:8px 0 0;}
+  .reveal .rv{font-size:32px;font-weight:900;color:var(--goldDeep);margin-top:8px;}
+  .reveal .added{font-size:13px;font-weight:700;margin-top:4px;color:var(--success);}
+  .rip .actions{z-index:3;display:flex;flex-direction:column;gap:10px;width:280px;}
+
+  /* Sheets */
+  .sheet-bg{position:absolute;inset:0;background:rgba(20,16,10,.5);z-index:110;display:none;} .sheet-bg.show{display:block;}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--ivory);border-radius:26px 26px 0 0;padding:22px;z-index:120;
+    transform:translateY(100%);transition:transform .3s;max-height:88%;overflow-y:auto;}
+  .sheet.show{transform:translateY(0);}
+  .handle{width:44px;height:5px;border-radius:3px;background:var(--hairline);margin:0 auto 14px;}
+  .sheet h3{font-family:var(--serif);font-size:23px;margin:0;}
+  .sheet .desc{color:var(--inkSoft);font-size:13px;margin:4px 0 16px;}
+  .chips{display:flex;flex-wrap:wrap;gap:10px;}
+  .chip-amt{flex:1 1 28%;text-align:center;padding:15px 0;border-radius:14px;background:var(--white);border:1.5px solid var(--goldLine);font-weight:800;font-size:17px;color:var(--inkSoft);cursor:pointer;}
+  .chip-amt.active{border-color:var(--gold);color:var(--ink);box-shadow:0 4px 12px rgba(201,162,75,.25);}
+  .item-row{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--goldLine);border-radius:14px;padding:13px;margin-bottom:8px;}
+  .item-row .left{flex:1;} .item-row .right{text-align:right;}
+  .secured{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--inkFaint);font-size:12px;font-weight:600;margin-top:12px;text-align:center;}
+  .note{font-size:12px;color:var(--inkFaint);text-align:center;margin-top:10px;}
+
+  /* Method rows */
+  .method{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid var(--goldBorder);border-radius:14px;padding:15px;margin-bottom:10px;cursor:pointer;box-shadow:0 6px 14px rgba(28,24,18,.06);}
+  .method .mi{width:42px;height:30px;border-radius:7px;display:grid;place-items:center;font-size:16px;color:#fff;font-weight:900;}
+  .method .ml{flex:1;font-weight:800;}
+  .method .badge-soon{font-size:10px;font-weight:800;color:var(--inkFaint);background:var(--marble);padding:3px 8px;border-radius:999px;}
+  .mi.card{background:linear-gradient(135deg,#3a6ea5,#1a2a6c);} .mi.apple{background:#111;} .mi.google{background:#fff;color:#4285F4;border:1px solid var(--hairline);}
+  .mi.bank{background:linear-gradient(135deg,#2E7D52,#1d5436);}
+
+  /* Custom card form */
+  .field{margin-bottom:12px;} .field label{display:block;font-size:12px;font-weight:800;color:var(--inkSoft);margin-bottom:6px;}
+  .field-input,.stripe-input{width:100%;background:#fff;border:1.5px solid var(--goldLine);border-radius:12px;padding:14px;font-size:15px;font-family:var(--sans);color:var(--ink);}
+  .field-input:focus{outline:none;border-color:var(--gold);}
+  .stripe-input.StripeElement--focus{border-color:var(--gold);} .stripe-input.StripeElement--invalid{border-color:var(--danger);}
+  select.field-input{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--inkSoft) 50%),linear-gradient(135deg,var(--inkSoft) 50%,transparent 50%);background-position:calc(100% - 18px) 19px,calc(100% - 13px) 19px;background-size:5px 5px;background-repeat:no-repeat;}
+  .row2{display:flex;gap:10px;} .row2>.field{flex:1;}
+  .form-divider{display:flex;align-items:center;gap:10px;color:var(--inkFaint);font-size:12px;font-weight:700;margin:14px 0;}
+  .form-divider::before,.form-divider::after{content:"";flex:1;height:1px;background:var(--hairline);}
+  .co-summary{display:flex;align-items:center;gap:12px;background:var(--marble);border-radius:14px;padding:14px;margin-bottom:16px;}
+  .co-summary .ic{width:44px;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center;font-size:22px;border:1px solid var(--goldLine);}
+  .co-summary .nm{font-weight:800;} .co-summary .pr{margin-left:auto;font-weight:900;font-size:20px;}
+  .co-status{text-align:center;font-weight:700;padding:8px 0;min-height:20px;} .co-status.err{color:var(--danger);} .co-status.ok{color:var(--success);}
+  .spinner{display:inline-block;width:18px;height:18px;border:3px solid rgba(28,24,18,.25);border-top-color:var(--ink);border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .co-success{text-align:center;padding:18px 0;}
+  .co-success .check{width:72px;height:72px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;font-size:36px;color:#fff;background:linear-gradient(135deg,#3fae74,#2E7D52);box-shadow:0 12px 26px rgba(46,125,82,.5);}
+  .wallet-list{display:flex;flex-direction:column;gap:10px;} .wallet-empty{color:var(--inkFaint);font-size:13px;text-align:center;padding:10px 0;}
+  .scard{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--goldLine);border-radius:14px;padding:13px;}
+  .scard .logo{width:46px;height:32px;border-radius:6px;display:grid;place-items:center;font-size:11px;font-weight:900;color:#fff;text-transform:uppercase;background:linear-gradient(135deg,#1a2a6c,#3a6ea5);}
+  .scard .logo.visa{background:linear-gradient(135deg,#1a1f71,#2557d6);} .scard .logo.mastercard{background:linear-gradient(135deg,#eb001b,#f79e1b);}
+  .scard .logo.amex{background:linear-gradient(135deg,#0a6cba,#3aa0e0);} .scard .info{flex:1;} .scard .num{font-weight:800;} .scard .exp{color:var(--inkSoft);font-size:12px;}
+  .scard .pay{background:var(--marble);border:1.5px solid var(--goldLine);color:var(--goldDeep);font-weight:900;border-radius:999px;padding:8px 14px;cursor:pointer;font-size:13px;}
+  .scard .rm{background:none;border:0;color:var(--inkFaint);font-size:18px;cursor:pointer;padding:4px 6px;}
+  .faq-q{background:#fff;border:1.5px solid var(--goldBorder);border-radius:14px;padding:15px;margin-bottom:10px;cursor:pointer;}
+  .faq-q .q{font-weight:800;display:flex;justify-content:space-between;align-items:center;}
+  .faq-q .a{color:var(--inkSoft);font-size:13px;margin-top:8px;display:none;line-height:1.5;}
+  .faq-q.open .a{display:block;}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="notch"></div>
+  <div class="statusbar"><span>9:41</span><span>5G &nbsp; 100%</span></div>
+
+  <div class="screen">
+    <!-- PACKS -->
+    <section class="tab-page active" id="page-packs">
+      <div class="hdr">
+        <div class="brand"><span class="bolt">⚡</span>OLYMPUS</div>
+        <button class="chip" onclick="openAddFunds()"><span class="laurel">🏛</span><span class="balx">$0.48</span><span class="plus">+</span></button>
+      </div>
+      <div class="carousel" id="carousel"></div>
+      <div class="dots" id="dots"></div>
+      <div class="footer">
+        <div class="pack-title" id="packTitle"></div>
+        <div class="pack-max" id="packMax"></div>
+        <button class="info-btn" onclick="openPackInfo()">👁 Pack info</button>
+        <button class="btn-gold" id="buyBtn" onclick="buyActive()"></button>
+      </div>
+    </section>
+
+    <!-- TOP PULLS -->
+    <section class="tab-page" id="page-pulls">
+      <div class="hdr"><div class="page-title">🏆 Top Pulls</div>
+        <button class="chip" onclick="openAddFunds()"><span class="laurel">🏛</span><span class="balx">$0.48</span><span class="plus">+</span></button></div>
+      <div class="grid" id="pullsGrid"></div>
+    </section>
+
+    <!-- COLLECTION -->
+    <section class="tab-page" id="page-collection"><div id="collectionInner"></div></section>
+
+    <!-- PROFILE -->
+    <section class="tab-page" id="page-profile">
+      <div class="hdr"><span style="font-size:20px">⚙️</span>
+        <button class="chip" onclick="openAddFunds()"><span class="laurel">🏛</span><span class="balx">$0.48</span><span class="plus">+</span></button></div>
+      <div class="hero">
+        <div class="banner"><div class="col l"></div><div class="col r"></div><div class="medal">⚡</div></div>
+        <h2>OLYMPIAN</h2>
+        <div class="joined">Joined June 2026</div>
+        <div class="badges">
+          <div class="bdg g">★</div><div class="bdg s">★</div><div class="bdg b">★</div><div class="bdg k">⚡</div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="col">🏛</div><b id="stItems">0</b><span>Items</span></div>
+        <div class="stat"><div class="col">🏛</div><b id="stValue">$0</b><span>Collection Value</span></div>
+      </div>
+      <div class="rows">
+        <div class="row" onclick="openWallet()"><div class="ic">🏛</div><div class="lbl">Wallet / Payment methods</div><div class="chev">›</div></div>
+        <div class="row" onclick="openSheet('shippedSheet')"><div class="ic">📦</div><div class="lbl">Shipped items</div><div class="chev">›</div></div>
+        <div class="row" onclick="openSheet('withdrawSheet')"><div class="ic">⚡</div><div class="lbl">Withdraw</div><div class="chev">›</div></div>
+        <div class="row" onclick="openSheet('faqSheet')"><div class="ic">❓</div><div class="lbl">FAQ</div><div class="chev">›</div></div>
+        <div class="row logout"><div class="ic">⎋</div><div class="lbl">Log out</div></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="tabbar">
+    <button class="tabbtn active" data-tab="packs" onclick="setTab('packs')"><span class="ti">🎴</span>Packs</button>
+    <button class="tabbtn" data-tab="pulls" onclick="setTab('pulls')"><span class="ti">🏆</span>Top Pulls</button>
+    <button class="tabbtn" data-tab="collection" onclick="setTab('collection')"><span class="ti">⭐</span>My Collection</button>
+    <button class="tabbtn" data-tab="profile" onclick="setTab('profile')"><span class="ti">👤</span>Profile</button>
+  </div>
+
+  <!-- Rip overlay -->
+  <div class="overlay" id="ripOverlay"><div class="rip"><button class="close" onclick="closeRip()">✕</button><div id="ripStage"></div></div></div>
+
+  <!-- Sheets -->
+  <div class="sheet-bg" id="sheetBg" onclick="closeSheets()"></div>
+
+  <div class="sheet" id="fundsSheet">
+    <div class="handle"></div><h3>Add Funds</h3>
+    <div class="desc">Choose an amount, then pay securely with Stripe.</div>
+    <div class="chips" id="fundChips"></div>
+    <div id="fundCards" class="wallet-list" style="margin-top:16px"></div>
+    <button class="btn-gold" style="margin-top:16px" id="fundBtn" onclick="payFunds()"></button>
+    <button class="btn-gold btn-outline" style="margin-top:10px" onclick="openWallet()">Manage wallet</button>
+    <div class="secured">🔒 Powered by Stripe</div>
+  </div>
+
+  <div class="sheet" id="walletSheet">
+    <div class="handle"></div><h3>Wallet / Payment methods</h3>
+    <div class="desc">Card payments are live via Stripe. Apple Pay & Google Pay activate in the iOS app.</div>
+    <div id="methodList"></div>
+    <div class="form-divider">Saved cards</div>
+    <div id="walletList" class="wallet-list"></div>
+    <button class="btn-gold" style="margin-top:16px" onclick="openCheckout(0,'Save a card','setup')">+ Add a card</button>
+    <div class="secured">🔒 Cards are stored by Stripe, never on this device.</div>
+  </div>
+
+  <div class="sheet" id="shippedSheet">
+    <div class="handle"></div><h3>Shipped items</h3>
+    <div class="desc">Vaulted items you choose to ship will appear here.</div>
+    <div class="empty"><div class="ico">📦</div><h2>No items shipped yet</h2><p>Your items will appear here once they're on the way.</p></div>
+  </div>
+
+  <div class="sheet" id="withdrawSheet">
+    <div class="handle"></div><h3>Withdraw</h3>
+    <div class="desc">How much would you like to withdraw?</div>
+    <div class="field"><label>Amount ($)</label><input id="wdAmount" class="field-input" inputmode="decimal" placeholder="0.00"></div>
+    <div class="form-divider">Method</div>
+    <div class="method"><div class="mi bank">🏦</div><div class="ml">Bank Transfer</div><div class="chev">●</div></div>
+    <button class="btn-gold" style="margin-top:8px" onclick="requestWithdraw()">I Agree</button>
+    <div class="note">Withdrawals are paid out to your bank via Stripe (1–3 business days).</div>
+  </div>
+
+  <div class="sheet" id="faqSheet">
+    <div class="handle"></div><h3>FAQ</h3><div class="desc">Quick answers.</div>
+    <div id="faqList"></div>
+  </div>
+
+  <div class="sheet" id="infoSheet">
+    <div class="handle"></div><h3 id="infoTitle"></h3><div class="desc" id="infoBlurb"></div><div id="infoItems"></div>
+  </div>
+
+  <div class="sheet" id="checkoutSheet"><div class="handle"></div><div id="coContent"></div></div>
+</div>
+
+<script>
+/* ---------------- DATA: 4 packs, god trading cards ---------------- */
+const PACKS=[
+  {id:"gold",name:"Gold Pack",price:25,blurb:"Your first taste of Olympus.",cap:400},
+  {id:"god",name:"God Pack",price:50,blurb:"Walk among the gods.",cap:900},
+  {id:"olympus",name:"Olympus Pack",price:100,blurb:"Ascend the mountain.",cap:1250},
+  {id:"mythic",name:"Mythic Pack",price:250,blurb:"Where legends are forged.",cap:5000},
+];
+const CARDS=[
+  {n:"Spartan Hoplite",r:"common",v:8,w:50},
+  {n:"Temple Nymph",r:"common",v:20,w:44},
+  {n:"Satyr of the Grove",r:"common",v:40,w:38},
+  {n:"Hermes, the Messenger",r:"rare",v:90,w:22},
+  {n:"Apollo, the Radiant",r:"rare",v:160,w:16},
+  {n:"Artemis, the Huntress",r:"rare",v:260,w:12},
+  {n:"Athena, the Strategist",r:"epic",v:420,w:7},
+  {n:"Poseidon, Earthshaker",r:"epic",v:640,w:5},
+  {n:"Hades, Lord of the Dead",r:"epic",v:820,w:4},
+  {n:"Hera, Queen of Olympus",r:"legendary",v:1050,w:2},
+  {n:"Zeus God Card",r:"mythic",v:1250,w:1.2},
+  {n:"Throne of Olympus",r:"mythic",v:5000,w:0.4},
+];
+PACKS.forEach(p=>{ p.pool=CARDS.filter(c=>c.v<=p.cap); p.max=Math.max(...p.pool.map(c=>c.v)); });
+
+const TOP_PULLS=[
+  {n:"Throne of Olympus",v:5000,r:"mythic",o:"kratos_88"},
+  {n:"Zeus God Card",v:1250,r:"mythic",o:"olympian_07"},
+  {n:"Hera, Queen of Olympus",v:1050,r:"legendary",o:"hera_main"},
+  {n:"Hades, Lord of the Dead",v:820,r:"epic",o:"underworld"},
+  {n:"Poseidon, Earthshaker",v:640,r:"epic",o:"deepblue"},
+  {n:"Athena, the Strategist",v:420,r:"epic",o:"wisdom"},
+];
+
+const FAQ=[
+  ["How do I earn packs?","Buy a pack with your balance. Add funds anytime from the gold chip at the top."],
+  ["How do I withdraw?","Open Profile → Withdraw, enter an amount, and confirm. Payouts go to your bank via Stripe."],
+  ["What payment methods are supported?","Credit/Debit cards today via Stripe. Apple Pay & Google Pay activate in the iOS app."],
+  ["When will I receive my items?","Vaulted items can be shipped on request; you'll see them under Shipped items once they're on the way."],
+];
+
+function roll(pack){ const t=pack.pool.reduce((s,i)=>s+i.w,0); let r=Math.random()*t;
+  for(const i of pack.pool){ r-=i.w; if(r<=0) return i; } return pack.pool[0]; }
+function money(v){ if(v>=1e6) return "$"+(v/1e6).toFixed(v%1e6?1:0)+"M"; if(v>=1e4) return "$"+(v/1e3).toFixed(v%1e3?1:0)+"K"; return "$"+v.toLocaleString(); }
+function moneyExact(v){ return "$"+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
+
+/* ---------------- STATE ---------------- */
+let state={ bal:0.48, idx:0, collection:[], fundSel:50, savedCards:[] };
+function active(){ return PACKS[Math.min(state.idx,PACKS.length-1)]; }
+function renderBalance(){ document.querySelectorAll(".balx").forEach(e=>e.textContent=moneyExact(state.bal)); }
+
+/* ---------------- PACKS ---------------- */
+function renderCarousel(){
+  const car=document.getElementById("carousel"); const dots=document.getElementById("dots"); car.innerHTML=""; dots.innerHTML="";
+  PACKS.forEach((p,i)=>{
+    const slide=document.createElement("div"); slide.className="slide"+(i===state.idx?" center":"");
+    slide.innerHTML=`<div class="pack" onclick="openPackInfo('${p.id}')">
+      <div class="ribbon">MAX ${money(p.max)}</div>
+      <div><div class="b">OLYMPUS</div><div class="rule"></div></div>
+      <div class="emblem">⚡</div>
+      <div><div class="nm">${p.name}</div><div class="pr">${moneyExact(p.price)}</div></div></div>`;
+    car.appendChild(slide);
+    const d=document.createElement("div"); d.className="dot"+(i===state.idx?" active":""); dots.appendChild(d);
+  });
+  const target=car.children[state.idx]; if(target) car.scrollTo({left:target.offsetLeft-(car.clientWidth-target.clientWidth)/2,behavior:"smooth"});
+  renderFooter();
+}
+function renderFooter(){ const p=active(); if(!p) return;
+  document.getElementById("packTitle").textContent=p.name;
+  document.getElementById("packMax").textContent="Max value "+money(p.max);
+  document.getElementById("buyBtn").textContent="Buy for "+moneyExact(p.price);
+}
+document.getElementById("carousel").addEventListener("scroll",()=>{
+  const car=document.getElementById("carousel"); const center=car.scrollLeft+car.clientWidth/2; let best=0,bd=1e9;
+  [...car.children].forEach((c,i)=>{ const cc=c.offsetLeft+c.clientWidth/2; const d=Math.abs(cc-center); if(d<bd){bd=d;best=i;} });
+  if(best!==state.idx){ state.idx=best; [...car.children].forEach((c,i)=>c.classList.toggle("center",i===best));
+    [...document.getElementById("dots").children].forEach((d,i)=>d.classList.toggle("active",i===best)); renderFooter(); }
+});
+
+function setTab(t){ document.querySelectorAll(".tab-page").forEach(p=>p.classList.remove("active"));
+  document.getElementById("page-"+t).classList.add("active");
+  document.querySelectorAll(".tabbtn").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));
+  if(t==="collection") renderCollection(); if(t==="profile") renderProfile();
+  document.querySelector(".screen").scrollTop=0; }
+
+function renderPulls(){ document.getElementById("pullsGrid").innerHTML=TOP_PULLS.map(p=>`
+  <div class="gcard"><div class="art">🃏</div><div class="body">
+    <span class="badge r-${p.r}">${p.r}</span><div class="name">${p.n}</div>
+    <div class="val">${money(p.v)}</div><div class="owner">@${p.o}</div></div></div>`).join(""); }
+
+function renderCollection(){
+  const el=document.getElementById("collectionInner");
+  if(state.collection.length===0){ el.innerHTML=`
+    <div class="hdr"><span></span><button class="chip" onclick="openAddFunds()"><span class="laurel">🏛</span><span class="balx">${moneyExact(state.bal)}</span><span class="plus">+</span></button></div>
+    <div class="empty"><div class="ico">⭐</div><h2>Your Collection<br>Is Empty</h2><p>Rip a pack to fill it up</p>
+    <button class="btn-gold" onclick="setTab('packs')">Rip a Pack</button></div>`; return; }
+  const total=state.collection.reduce((s,i)=>s+i.v,0);
+  el.innerHTML=`<div class="hdr"><div><div class="page-title" style="padding:0">My Collection</div>
+    <div class="page-sub" style="padding:0">${state.collection.length} items · ${money(total)} value</div></div>
+    <button class="chip" onclick="openAddFunds()"><span class="laurel">🏛</span><span class="balx">${moneyExact(state.bal)}</span><span class="plus">+</span></button></div>
+    <div class="grid">${state.collection.map(i=>`<div class="gcard"><div class="art">🃏</div><div class="body">
+    <span class="badge r-${i.r}">${i.r}</span><div class="name">${i.n}</div><div class="val">${money(i.v)}</div></div></div>`).join("")}</div>`;
+}
+function renderProfile(){ document.getElementById("stItems").textContent=state.collection.length;
+  document.getElementById("stValue").textContent=money(state.collection.reduce((s,i)=>s+i.v,0)); }
+
+/* ---------------- BUY / RIP / VAULT / SELL ---------------- */
+let ripPack=null,lastPull=null;
+function buyActive(){ const p=active(); if(state.bal+1e-9<p.price){ openAddFunds(); return; }
+  state.bal=Math.round((state.bal-p.price)*100)/100; renderBalance(); startRip(p); }
+function startRip(p){ ripPack=p; document.getElementById("ripOverlay").classList.add("show");
+  document.getElementById("ripStage").innerHTML=`
+    <div class="glow"></div>
+    <div class="pack bigpack" onclick="doRip()">
+      <div class="ribbon">MAX ${money(p.max)}</div>
+      <div><div class="b">OLYMPUS</div><div class="rule"></div></div>
+      <div class="emblem">⚡</div>
+      <div><div class="nm">${p.name}</div><div class="pr">${moneyExact(p.price)}</div></div></div>
+    <div class="hint">Tap the pack to rip your ${p.name}</div>
+    <button class="btn-gold" style="width:240px" onclick="doRip()">Rip Pack</button>`; }
+function doRip(){ const p=ripPack; const item=roll(p); lastPull={item,pack:p};
+  document.getElementById("ripStage").innerHTML=`
+    <div class="reveal" id="revealCard"><div class="top">🃏</div>
+      <div class="rb"><span class="badge r-${item.r}">${item.r}</span><div class="rn">${item.n}</div>
+        <div class="rv">${money(item.v)}</div><div class="added" id="revealMsg">You pulled it! Vault it or sell it back?</div></div></div>
+    <div class="actions" id="revealActions">
+      <button class="btn-gold" onclick="vaultPull()">🛡 Vault it</button>
+      <button class="btn-gold btn-outline" onclick="sellPull()">Sell for ${money(item.v)}</button></div>`;
+  requestAnimationFrame(()=>{ setTimeout(()=>document.getElementById("revealCard").classList.add("in"),20); });
+}
+function vaultPull(){ const {item}=lastPull; state.collection.unshift({...item,vaulted:true});
+  setReveal("🛡 Vaulted to your collection.","var(--success)"); buyAnotherPrompt(); }
+function sellPull(){ const {item}=lastPull; state.bal=Math.round((state.bal+item.v)*100)/100; renderBalance();
+  setReveal("💰 Sold for "+money(item.v)+" — added to your balance.","var(--goldBright)"); buyAnotherPrompt(); }
+function setReveal(msg,color){ const m=document.getElementById("revealMsg"); if(m){ m.textContent=msg; m.style.color=color; } }
+function buyAnotherPrompt(){ const p=ripPack; const ok=state.bal+1e-9>=p.price;
+  document.getElementById("revealActions").innerHTML=`
+    <div style="text-align:center;color:#F6EFDD;font-weight:800;margin-bottom:4px">Buy another pack?</div>
+    <button class="btn-gold" onclick="ripAgain()" ${ok?"":"disabled"}>Buy Again · ${moneyExact(p.price)}</button>
+    <button class="btn-gold btn-outline" onclick="closeRip();setTab('collection')">No, I'm done</button>
+    ${ok?"":`<div style="text-align:center;color:#E58A8A;font-size:12px">Not enough balance — add funds.</div>`}`; }
+function ripAgain(){ const p=ripPack; if(state.bal+1e-9<p.price){ closeRip(); openAddFunds(); return; }
+  state.bal=Math.round((state.bal-p.price)*100)/100; renderBalance(); startRip(p); }
+function closeRip(){ document.getElementById("ripOverlay").classList.remove("show"); renderCarousel(); }
+
+/* ---------------- SHEETS ---------------- */
+function openSheet(id){ document.getElementById("sheetBg").classList.add("show"); document.getElementById(id).classList.add("show");
+  if(id==="faqSheet") renderFaq(); }
+function closeSheets(){ document.getElementById("sheetBg").classList.remove("show");
+  ["fundsSheet","walletSheet","shippedSheet","withdrawSheet","faqSheet","infoSheet","checkoutSheet"].forEach(s=>document.getElementById(s).classList.remove("show")); }
+
+function openAddFunds(){ document.getElementById("sheetBg").classList.add("show");
+  const opts=[25,50,100,250,500,1000];
+  document.getElementById("fundChips").innerHTML=opts.map(a=>`<div class="chip-amt ${a===state.fundSel?"active":""}" onclick="selFund(${a})">$${a}</div>`).join("");
+  document.getElementById("fundBtn").textContent="Add "+moneyExact(state.fundSel);
+  document.getElementById("fundsSheet").classList.add("show"); loadCards("fundCards"); }
+function selFund(a){ state.fundSel=a; document.querySelectorAll("#fundChips .chip-amt").forEach(c=>c.classList.toggle("active",c.textContent==="$"+a));
+  document.getElementById("fundBtn").textContent="Add "+moneyExact(a); renderCardsInto("fundCards",state.savedCards); }
+function payFunds(){ openCheckout(state.fundSel,"Add "+moneyExact(state.fundSel)+" to balance","payment"); }
+
+function openPackInfo(id){ const p=id?PACKS.find(x=>x.id===id):active(); if(!p) return;
+  if(id){ state.idx=PACKS.findIndex(x=>x.id===id); renderCarousel(); }
+  document.getElementById("sheetBg").classList.add("show");
+  document.getElementById("infoTitle").textContent=p.name;
+  document.getElementById("infoBlurb").textContent=p.blurb+"  ·  Price "+moneyExact(p.price)+"  ·  Max "+money(p.max);
+  const total=p.pool.reduce((s,i)=>s+i.w,0);
+  document.getElementById("infoItems").innerHTML=[...p.pool].sort((a,b)=>b.v-a.v).map(i=>{
+    const odds=((i.w/total)*100).toFixed(i.w/total<0.01?2:1);
+    return `<div class="item-row"><div class="left"><span class="badge r-${i.r}">${i.r}</span>
+      <div class="name">${i.n}</div></div><div class="right"><div class="val" style="font-size:15px">${money(i.v)}</div>
+      <div class="owner">${odds}% chance</div></div></div>`; }).join("");
+  document.getElementById("infoSheet").classList.add("show"); }
+
+function renderFaq(){ document.getElementById("faqList").innerHTML=FAQ.map((f,i)=>`
+  <div class="faq-q" onclick="this.classList.toggle('open')"><div class="q">${f[0]}<span>⌄</span></div><div class="a">${f[1]}</div></div>`).join(""); }
+
+function requestWithdraw(){ const v=parseFloat(document.getElementById("wdAmount").value||"0");
+  if(!(v>0)){ alert("Enter an amount to withdraw."); return; }
+  if(v>state.bal){ alert("You can't withdraw more than your balance ("+moneyExact(state.bal)+")."); return; }
+  state.bal=Math.round((state.bal-v)*100)/100; renderBalance(); closeSheets();
+  alert("Withdrawal of "+moneyExact(v)+" requested. Payout to your bank in 1–3 business days."); }
+
+/* ---------------- STRIPE: checkout + wallet ---------------- */
+const API_URL="http://localhost:4242";
+let stripe=null,elements=null,coAmount=1,coName="",coMode="payment",coClientSecret=null,cardNumberEl=null,cardExpiryEl=null,cardCvcEl=null;
+const COUNTRIES=[["US","United States"],["CA","Canada"],["GB","United Kingdom"],["AU","Australia"],["IE","Ireland"],["DE","Germany"],["FR","France"],["IT","Italy"],["ES","Spain"],["NL","Netherlands"],["SE","Sweden"],["CH","Switzerland"],["MX","Mexico"],["BR","Brazil"],["JP","Japan"],["SG","Singapore"],["AE","United Arab Emirates"],["IN","India"],["NZ","New Zealand"]];
+
+async function api(path,opts){ const res=await fetch(API_URL+path,opts);
+  if(!res.ok){ let m=""; try{ m=(await res.json()).error||""; }catch(_){ m=await res.text().catch(()=> ""); } throw new Error(m||("Backend error "+res.status)); }
+  return res.json(); }
+function friendlyError(msg){ if(/Failed to fetch|NetworkError|ECONNREFUSED/i.test(msg))
+  return "Can't reach the backend. Run start-preview.bat (or npm run server)."; return msg; }
+function setStatus(t,cls){ const s=document.getElementById("coStatus"); if(s){ s.textContent=t; s.className="co-status "+(cls||""); } }
+function val(id){ const el=document.getElementById(id); return el?el.value.trim():""; }
+
+async function openCheckout(amount,name,mode){
+  coAmount=amount; coName=name; coMode=mode||"payment"; const isSetup=coMode==="setup";
+  const saved=(!isSetup&&state.savedCards.length)?`
+    <div class="form-divider" style="margin-top:0">Pay with a saved card</div><div class="wallet-list" id="coSaved"></div>
+    <div class="form-divider">or pay with a new card</div>`:"";
+  document.getElementById("coContent").innerHTML=`
+    <h3>${isSetup?"Add a card":"Checkout"}</h3>
+    <div class="desc">${isSetup?"Save a card to your wallet for one-tap purchases.":name}</div>
+    ${isSetup?"":`<div class="co-summary"><div class="ic">🃏</div><div><div class="nm">${name}</div><div class="sub">One-time payment</div></div><div class="pr">${moneyExact(amount)}</div></div>`}
+    ${saved}
+    <div class="field"><label>Name on card</label><input id="ccName" class="field-input" placeholder="Jane Olympus" autocomplete="cc-name"></div>
+    <div class="field"><label>Card number</label><div id="ccNumber" class="stripe-input"></div></div>
+    <div class="row2"><div class="field"><label>Expiry date</label><div id="ccExpiry" class="stripe-input"></div></div>
+      <div class="field"><label>CVV</label><div id="ccCvc" class="stripe-input"></div></div></div>
+    <div class="row2"><div class="field"><label>ZIP / Postal code</label><input id="ccZip" class="field-input" placeholder="10001" autocomplete="postal-code"></div>
+      <div class="field"><label>Country</label><select id="ccCountry" class="field-input">${COUNTRIES.map(c=>`<option value="${c[0]}"${c[0]==="US"?" selected":""}>${c[1]}</option>`).join("")}</select></div></div>
+    <div class="co-status" id="coStatus"></div>
+    <button class="btn-gold" id="payBtn" onclick="submitPayment()" disabled>${isSetup?"Save card":"Pay "+moneyExact(amount)}</button>
+    <div class="secured">🔒 Card number & CVV are encrypted by Stripe — never on our servers.</div>`;
+  document.getElementById("sheetBg").classList.add("show"); document.getElementById("checkoutSheet").classList.add("show");
+  if(saved){ document.getElementById("coSaved").innerHTML=state.savedCards.map(c=>`
+    <div class="scard"><div class="logo ${c.brand}">${(c.brand||"card").slice(0,4)}</div>
+      <div class="info"><div class="num">•••• ${c.last4}</div><div class="exp">Expires ${String(c.expMonth).padStart(2,"0")}/${String(c.expYear).slice(-2)}</div></div>
+      <button class="pay" onclick="payWithSaved('${c.id}', ${amount})">Pay ${moneyExact(amount)}</button></div>`).join(""); }
+  const btn=document.getElementById("payBtn");
+  try{
+    const ep=isSetup?"/create-setup-intent":"/create-payment-intent"; const body=isSetup?"{}":JSON.stringify({amount});
+    const {clientSecret,publishableKey}=await api(ep,{method:"POST",headers:{"Content-Type":"application/json"},body});
+    if(!publishableKey||!publishableKey.startsWith("pk_")) throw new Error("No publishable key. Put pk_... in .env and restart the server.");
+    coClientSecret=clientSecret; stripe=Stripe(publishableKey);
+    const style={base:{fontSize:"15px",color:"#1C1812",fontFamily:"Inter, system-ui, sans-serif","::placeholder":{color:"#9A9080"}},invalid:{color:"#B23B3B"}};
+    elements=stripe.elements();
+    cardNumberEl=elements.create("cardNumber",{style,showIcon:true}); cardExpiryEl=elements.create("cardExpiry",{style}); cardCvcEl=elements.create("cardCvc",{style});
+    cardNumberEl.mount("#ccNumber"); cardExpiryEl.mount("#ccExpiry"); cardCvcEl.mount("#ccCvc"); btn.disabled=false;
+    if(publishableKey.startsWith("pk_test")) setStatus("Test mode — card 4242 4242 4242 4242, any future date, any CVV, any ZIP.","");
+  }catch(e){ setStatus(friendlyError(e.message),"err"); }
+}
+async function submitPayment(){ if(!stripe||!cardNumberEl) return;
+  const btn=document.getElementById("payBtn"); btn.disabled=true; const orig=btn.textContent; btn.innerHTML='<span class="spinner"></span>'; setStatus("","");
+  const billing_details={name:val("ccName"),address:{postal_code:val("ccZip"),country:val("ccCountry")}};
+  try{
+    if(coMode==="setup"){ const {error,setupIntent}=await stripe.confirmCardSetup(coClientSecret,{payment_method:{card:cardNumberEl,billing_details}});
+      if(error) throw new Error(error.message);
+      if(setupIntent&&setupIntent.status==="succeeded"){ await loadCards(); showCheckoutSuccess(); } else throw new Error("Setup status: "+(setupIntent?setupIntent.status:"unknown")); }
+    else { const {error,paymentIntent}=await stripe.confirmCardPayment(coClientSecret,{payment_method:{card:cardNumberEl,billing_details}});
+      if(error) throw new Error(error.message);
+      if(paymentIntent&&(paymentIntent.status==="succeeded"||paymentIntent.status==="processing")){
+        state.bal=Math.round((state.bal+coAmount)*100)/100; renderBalance(); await loadCards(); showCheckoutSuccess(); }
+      else throw new Error("Payment status: "+(paymentIntent?paymentIntent.status:"unknown")); }
+  }catch(e){ setStatus(e.message,"err"); btn.disabled=false; btn.textContent=orig; }
+}
+function showCheckoutSuccess(){ const isSetup=coMode==="setup";
+  document.getElementById("coContent").innerHTML=`<div class="co-success"><div class="check">✓</div>
+    <h3 style="margin:0">${isSetup?"Card saved":"Payment successful"}</h3>
+    <p class="desc" style="margin-top:6px">${isSetup?"Your card is saved to your wallet for next time.":moneyExact(coAmount)+" charged via Stripe and added to your balance."}</p>
+    <button class="btn-gold" onclick="closeSheets()" style="margin-top:8px">Done</button></div>`; }
+
+async function loadCards(target){ try{ const {cards}=await api("/payment-methods"); state.savedCards=cards||[]; }catch(e){ state.savedCards=[]; }
+  renderCardsInto("walletList",state.savedCards,true); renderCardsInto("fundCards",state.savedCards,false);
+  renderMethods(); if(target) renderCardsInto(target,state.savedCards,target==="walletList"); }
+function renderCardsInto(id,cards,withRemove){ const el=document.getElementById(id); if(!el) return;
+  if(!cards||cards.length===0){ el.innerHTML=id==="walletList"?'<div class="wallet-empty">No saved cards yet.</div>':""; return; }
+  el.innerHTML=cards.map(c=>`<div class="scard"><div class="logo ${c.brand}">${(c.brand||"card").slice(0,4)}</div>
+    <div class="info"><div class="num">•••• ${c.last4}</div><div class="exp">Expires ${String(c.expMonth).padStart(2,"0")}/${String(c.expYear).slice(-2)}</div></div>
+    ${id==="fundCards"?`<button class="pay" onclick="payWithSaved('${c.id}', ${state.fundSel})">Pay ${moneyExact(state.fundSel)}</button>`:`<button class="rm" onclick="detachCard('${c.id}')">🗑</button>`}</div>`).join(""); }
+function renderMethods(){ const el=document.getElementById("methodList"); if(!el) return;
+  el.innerHTML=`
+    <div class="method" onclick="openCheckout(0,'Save a card','setup')"><div class="mi card">💳</div><div class="ml">Credit / Debit Card</div><div class="chev">›</div></div>
+    <div class="method"><div class="mi apple"></div><div class="ml">Apple Pay</div><span class="badge-soon">iOS app</span></div>
+    <div class="method"><div class="mi google">G</div><div class="ml">Google Pay</div><span class="badge-soon">iOS app</span></div>`; }
+function openWallet(){ closeSheets(); document.getElementById("sheetBg").classList.add("show"); document.getElementById("walletSheet").classList.add("show");
+  renderMethods(); document.getElementById("walletList").innerHTML='<div class="wallet-empty"><span class="spinner"></span> Loading…</div>'; loadCards("walletList"); }
+async function payWithSaved(pmId,amount){ amount=amount||state.fundSel;
+  try{ const {status}=await api("/pay-with-saved",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({amount,paymentMethodId:pmId})});
+    if(status==="succeeded"||status==="processing"){ state.bal=Math.round((state.bal+amount)*100)/100; renderBalance(); closeSheets(); } }
+  catch(e){ alert(friendlyError(e.message)); } }
+async function detachCard(pmId){ try{ await api("/detach-card",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({paymentMethodId:pmId})}); await loadCards("walletList"); }catch(e){ alert(friendlyError(e.message)); } }
+
+/* init */
+renderBalance(); renderCarousel(); renderPulls(); renderMethods(); loadCards();
+</script>
+</body>
+</html>
